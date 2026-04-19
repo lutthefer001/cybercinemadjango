@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="text-center mb-10 relative">
+    <div class="absolute w-64 h-64 bg-[#00f0ff] rounded-full blur-[120px] opacity-20 top-0 left-1/2 -translate-x-1/2 -z-10 pointer-events-none"></div>
+    <h1 class="text-5xl md:text-7xl font-black mb-4 uppercase tracking-tighter brand-font">
+        <span class="neon-text">CYBER</span>CINEMA
+    </h1>
+    <p class="text-xl text-[#00f0ff] opacity-80 font-semibold tracking-wide">
+        Cheksiz kino olamiga xush kelibsiz. Eng sifatli tarjima kinolar!
+    </p>
+</div>
+
+<div class="glass-panel p-6 md:p-8 mb-12 max-w-2xl mx-auto shadow-2xl shadow-[#00f0ff]/10 relative z-10 neon-border rounded-xl">
+    <form action="{% url 'index' %}" method="GET" class="flex items-center gap-4">
+        <div class="relative w-full group">
+            <i class="fa-solid fa-search absolute left-5 top-1/2 -translate-y-1/2 text-[rgba(0,240,255,0.6)] group-focus-within:text-[#00f0ff] transition-colors text-xl"></i>
+            <input type="text" name="q" value="{{ query|default:'' }}"
+                class="w-full input-cyber py-4 pl-14 pr-6 rounded-xl text-lg font-semibold placeholder-gray-500 shadow-inner" 
+                placeholder="Kino izlash... (masalan: Garri Potter)">
+        </div>
+        <button type="submit" class="btn-neon py-4 px-8 rounded-xl font-bold text-lg flex items-center justify-center gap-2 whitespace-nowrap">
+            QIDIRISH
+        </button>
+    </form>
+</div>
+
+{% if results %}
+<div id="results" class="mt-8">
+    <h2 class="text-2xl font-bold mb-8 flex items-center gap-4 text-white brand-font border-b border-[rgba(0,240,255,0.2)] pb-4">
+        {% if query %}
+            <i class="fas fa-search text-[#00f0ff]"></i> "{{ query }}" uchun natijalar
+        {% else %}
+            <i class="fas fa-film text-[#00f0ff]"></i> Tizim tafsiya etgan kinolar lentalari (pastga tushgansari chiqaveradi)
+        {% endif %}
+    </h2>
+    <div id="movies-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {% for item in results %}
+        <a href="{% url 'watch' %}?v={{ item.id }}" class="block glass-panel overflow-hidden group hover:-translate-y-2 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.2)]">
+            <div class="relative aspect-[3/4] overflow-hidden">
+                {% if item.thumbnail %}
+                <img src="{{ item.thumbnail }}" alt="Thumbnail" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80 group-hover:opacity-100">
+                {% else %}
+                <div class="w-full h-full bg-gray-800 flex items-center justify-center">
+                    <i class="fas fa-video text-4xl text-gray-600"></i>
+                </div>
+                {% endif %}
+                <div class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div class="w-16 h-16 rounded-full bg-[rgba(0,240,255,0.8)] shadow-[0_0_20px_#00f0ff] flex items-center justify-center backdrop-blur-sm border border-[#00f0ff]">
+                        <i class="fas fa-play text-black text-2xl ml-1"></i>
+                    </div>
+                </div>
+                <div class="absolute bottom-2 right-2 bg-black/80 px-2 py-1 rounded text-sm text-[#00f0ff] font-bold border border-[#00f0ff]/30">
+                    {{ item.duration }}
+                </div>
+            </div>
+            <div class="p-4">
+                <h3 class="font-bold text-base leading-tight line-clamp-2 title-font text-white group-hover:text-[#00f0ff] transition-colors" title="{{ item.title }}">
+                    {{ item.title }}
+                </h3>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <div id="loading-spinner" class="py-12 mt-8 text-center text-[#00f0ff] hidden">
+        <i class="fas fa-circle-notch fa-spin text-4xl mb-3"></i>
+        <p class="font-bold brand-font tracking-widest text-lg">YANGI KINOLAR YUKLANMOQDA...</p>
+    </div>
+</div>
+{% endif %}
+
+<script>
+    let isLoading = false;
+    let queryParam = "{{ query|default:'' }}";
+    let seenIds = new Set();
+
+    // Populate initially loaded videos
+    document.querySelectorAll('a[href^="/watch/?v="]').forEach(a => {
+        let vid = a.getAttribute('href').split('v=')[1];
+        if (vid) seenIds.add(vid);
+    });
+
+    window.addEventListener('scroll', () => {
+        if (isLoading) return;
+        
+        // Check if we are near the bottom of the page
+        const scrollPosition = window.innerHeight + window.scrollY;
+        const bodyHeight = document.documentElement.offsetHeight - 500; // preload before hitting bottom entirely
+        
+        if (scrollPosition >= bodyHeight) {
+            loadMoreMovies();
+        }
+    });
+
+    async function loadMoreMovies() {
+        if (isLoading) return;
+        isLoading = true;
+        document.getElementById('loading-spinner').classList.remove('hidden');
+
+        try {
+            const url = `/?ajax=1${queryParam ? '&q=' + encodeURIComponent(queryParam) : ''}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            let addedCount = 0;
+            
+            if (data.results && data.results.length > 0) {
+                const grid = document.getElementById('movies-grid');
+                
+                data.results.forEach(item => {
+                    if (seenIds.has(item.id)) return; // Skip duplicates
+                    seenIds.add(item.id);
+                    addedCount++;
+                    
+                    const durationEl = item.duration && item.duration !== "N/A" ? `<div class="absolute bottom-2 right-2 bg-black/80 px-2 py-1 rounded text-sm text-[#00f0ff] font-bold border border-[#00f0ff]/30">${item.duration}</div>` : '';
+                    const thumbnailEl = item.thumbnail 
+                        ? `<img src="${item.thumbnail}" loading="lazy" alt="Thumbnail" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80 group-hover:opacity-100">`
+                        : `<div class="w-full h-full bg-gray-800 flex items-center justify-center"><i class="fas fa-video text-4xl text-gray-600"></i></div>`;
+                        
+                    const ht = `
+                        <a href="/watch/?v=${item.id}" class="block glass-panel overflow-hidden group hover:-translate-y-2 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.2)]">
+                            <div class="relative aspect-[3/4] overflow-hidden">
+                                ${thumbnailEl}
+                                <div class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <div class="w-16 h-16 rounded-full bg-[rgba(0,240,255,0.8)] shadow-[0_0_20px_#00f0ff] flex items-center justify-center backdrop-blur-sm border border-[#00f0ff]">
+                                        <i class="fas fa-play text-black text-2xl ml-1"></i>
+                                    </div>
+                                </div>
+                                ${durationEl}
+                            </div>
+                            <div class="p-4">
+                                <h3 class="font-bold text-base leading-tight line-clamp-2 title-font text-white group-hover:text-[#00f0ff] transition-colors" title="${item.title}">
+                                    ${item.title}
+                                </h3>
+                            </div>
+                        </a>
+                    `;
+                    grid.insertAdjacentHTML('beforeend', ht);
+                });
+            }
+            
+            // If we fetched but everything was duplicate, try again silently 
+            // Only if it's infinite scroll, for search results, it might just be the max
+            if (addedCount === 0 && !queryParam) {
+                isLoading = false; 
+                setTimeout(() => {
+                    // Try getting more
+                    loadMoreMovies();
+                }, 100);
+                return;
+            }
+            
+        } catch(e) {
+            console.error("Xatolik yuklashda", e);
+        }
+
+        document.getElementById('loading-spinner').classList.add('hidden');
+        isLoading = false;
+    }
+</script>
+{% endblock %}

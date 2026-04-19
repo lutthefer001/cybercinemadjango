@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-8">
+    <a href="javascript:history.back()" class="inline-flex items-center gap-2 text-gray-400 hover:text-[#00f0ff] font-bold uppercase tracking-widest transition-colors mb-6 group">
+        <i class="fas fa-arrow-left group-hover:-translate-x-1 transition-transform"></i> Orqaga
+    </a>
+</div>
+
+<div class="max-w-5xl mx-auto flex flex-col gap-10">
+    <!-- Video Player -->
+    <div class="glass-panel p-4 md:p-8 neon-border relative overflow-hidden">
+        <h2 class="text-3xl md:text-4xl font-bold mb-8 leading-tight text-white brand-font border-b border-[rgba(0,240,255,0.2)] pb-6">
+            {{ title }}
+        </h2>
+        
+        <div class="aspect-video w-full bg-black rounded-xl overflow-hidden border-2 border-[rgba(0,240,255,0.3)] shadow-[0_0_30px_rgba(0,240,255,0.1)] relative">
+            {% if stream_url %}
+            <video controls preload="auto" class="w-full h-full object-contain" poster="{{ thumbnail }}">
+                <source src="{{ stream_url }}" type="video/mp4">
+                Sizning brauzeringiz video formatini qo'llab quvvatlamaydi.
+            </video>
+            {% else %}
+            <div class="w-full h-full flex flex-col items-center justify-center text-center p-6 bg-black">
+                <i class="fas fa-exclamation-triangle text-6xl text-[#ff003c] mb-4"></i>
+                <h3 class="text-2xl font-bold text-white mb-2">Videoni onlayn ko'rish imkonsiz</h3>
+                <p class="text-gray-400">Bu video format onlayn pleyer uchun yaroqli emas. Havolani to'g'ridan to'g'ri YouTube orqali ko'ring.</p>
+                <a href="{{ original_url }}" target="_blank" class="mt-4 btn-neon-danger px-6 py-2 rounded-lg font-bold">YouTubeda ko'rish</a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="mt-8 flex flex-wrap gap-4 items-center justify-between text-gray-400 border-t border-[rgba(0,240,255,0.1)] pt-6">
+            <div class="flex items-center gap-2 text-lg">
+                <i class="far fa-clock text-[#00f0ff]"></i> Davomiyligi: <span class="text-white font-bold">{{ duration }}</span>
+            </div>
+            <div class="flex items-center gap-2 bg-black/40 px-4 py-2 rounded border border-[rgba(0,240,255,0.1)] transition-colors hover:border-[#00f0ff]/50 hover:bg-[#00f0ff]/5">
+                <a href="{{ original_url }}" target="_blank" class="hover:text-white transition-colors truncate font-semibold">Tomosha Manbasi <i class="fas fa-external-link-alt ml-1 text-xs"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
